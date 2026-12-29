@@ -17,7 +17,7 @@ export const band=(s,a,b,e)=>sm(a-e,a+e,s)*(1-sm(b-e,b+e,s));
 // level ground under the two tunnels: [centre, half length]
 let FLAT=[];const hill=s=>1.2*Math.sin(s*.03)+.5*Math.sin(s*.083+1);
 export function ground(x,s){const d=lateral(x,s),a=Math.abs(d);
- if(!W.hills){let h=W.h?W.h(d,s):0;const w=band(s,...HALF,7);if(w>0)h=(W.keep?h:0)+w*Math.min(.075*Math.max(0,a-1)**2,2.6);return h}
+ if(!W.hills){let h=W.h?W.h(d,s):0;const w=band(s,...HALF,7);if(w>0)h=(W.keep?h:h*(1-w))+w*Math.min(.075*Math.max(0,a-1)**2,2.6);return h}
  let h=hill(s);for(const[c,l]of FLAT){const w=band(s,c-l-3,c+l+3,3);h+=(hill(c)-h)*w}
  h+=sm(3,11,a)*(noise(x*.16,s*.16)*1.7-.2)+.07*Math.sin(x*2.1)*Math.sin(s*1.7);
  h+=.045*Math.min(a,4)**2*(1-sm(5,9,a));
