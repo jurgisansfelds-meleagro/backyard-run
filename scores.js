@@ -2,12 +2,12 @@ import'./online.js';
 // Family players and score tables. Everything is kept on this phone first and,
 // where the page can reach the shared database, sent to it so every phone shows the same tables.
 //   players/<id>          {name, at}
-//   scores/<id>.<track>.2 {p: player id, w: track id, t: time in seconds of the best run, c: car, v: 2, at, a: things collected in the mission of that track}
-// v is the length of the tracks: records without it were driven on the short ones. They stay stored but are not compared.
+//   scores/<id>.<track>.3 {p: player id, w: track id, t: time in seconds of the best run, c: car, v: 3, at, a: things collected in the mission of that track}
+// v is the season: raising it starts empty tables on every phone, because records of an older season are ignored.
 import{GOALS}from'./missions.js';
 const $=i=>document.getElementById(i),KEY='family1',NAME=14;
 // a clean, quick run on each track, in seconds: worth 1000 points
-const PAR={winter:56.5,yard:79,workshop:52.5,kitchen:48.5,living:48,green:53,patio:48.7,cellar:50,forest:48},V=2;
+const PAR={winter:56.5,yard:79,workshop:52.5,kitchen:48.5,living:48,green:53,patio:48.7,cellar:50,forest:48},V=3;
 export const NUT=10,points=(w,t,a=0)=>Math.round(1000*(PAR[w]||50)/t)+NUT*(a||0);
 // the better of two runs on one track: more points, and with equal points the quicker one
 const worth=s=>points(s.w,+s.t,+s.a),better=(x,y)=>worth(x)-worth(y)||y.t-x.t;
@@ -93,7 +93,7 @@ export function family({worlds,onPlayer}){
    const all=tab==='all',R=all?total():track(tab),t=el('table'),h=el('tr');for(const x of['','Player',all?'Tracks':'Time','Points'])h.append(el('th','',x));t.append(el('thead','',h));
    const tbd=el('tbody');R.forEach((r,i)=>{const nm=el('td','',bauble(r.p),el('span','nm',r.p.name));if(!all)nm.append(el('small','',r.c+(r.a?', '+r.a+' '+GOALS[r.w].things:'')));
     const tr=el('tr',r.p.id===me?'me':'',el('td','rk r'+(i+1),String(i+1)),nm,el('td','',all?r.n+' of '+worlds.length:r.t.toFixed(2)+' s'),el('td','',String(all?r.s:worth(r))));tbd.append(tr)});t.append(tbd);
-   const nt=el('p','nt',!R.length?(all?'The tracks are twice as long now, so the tables start fresh. Pick a player and be the first.':'Nobody has raced the longer track yet. The first run takes first place.'):all?'Total adds up your points from all '+worlds.length+' tracks, so every new track counts.':'Best run of each player: '+NUT+' points each for '+GOALS[tab].done+', and more for a faster run.');
+   const nt=el('p','nt',!R.length?(all?'The tables start fresh. Pick a player and be the first.':'Nobody has raced this track yet. The first run takes first place.'):all?'Total adds up your points from all '+worlds.length+' tracks, so every new track counts.':'Best run of each player: '+NUT+' points each for '+GOALS[tab].done+', and more for a faster run.');
    body.replaceChildren(tb,...(R.length?[t]:[]),nt,live());const on=tb.querySelector('[aria-pressed=true]');if(keep!=null)tb.scrollLeft=keep;if(on.offsetLeft<tb.scrollLeft||on.offsetLeft+on.offsetWidth>tb.scrollLeft+tb.clientWidth)tb.scrollLeft=on.offsetLeft-18})}
 
  $('who').onclick=()=>choose();
