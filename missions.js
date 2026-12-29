@@ -19,7 +19,7 @@ const first=g=>{let o;g.updateMatrixWorld(true);g.traverse(q=>{if(q.isMesh&&!o)o
 export const shape=g=>{const o=first(g),a=o.geometry.clone();for(const n in a.attributes){const t=a.attributes[n],f=new Float32Array(t.count*t.itemSize);for(let i=0;i<t.count;i++)for(let j=0;j<t.itemSize;j++)f[i*t.itemSize+j]=t.getComponent(i,j);a.setAttribute(n,new T.BufferAttribute(f,t.itemSize))}a.applyMatrix4(o.matrixWorld);return[a,o.material]};
 export async function mission(k,id,line,gift){const at=s=>L0(line,s),R=k.rnd,C={n:0},top=(p)=>K.top(p.x,p.s);
  const hud=(x)=>k.nut(C.n,x===undefined?'':GOALS[id].extra(x),GOALS[id].things),load=n=>k.glb('m_'+n).then(shape);
- const near=(s,d=70)=>abs(k.S.s-s)<d,glowS=(c,r,o=.55)=>{const h=new T.Sprite(new T.SpriteMaterial({map:k.haloT,color:c,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false}));h.scale.setScalar(r);return h};
+ const near=(s,d=70)=>k.settle||abs(k.S.s-s)<d,glowS=(c,r,o=.55)=>{const h=new T.Sprite(new T.SpriteMaterial({map:k.haloT,color:c,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false}));h.scale.setScalar(r);return h};
  const ding=(i=0)=>{const f=[523,587,659,784,880,1047,1175,1319][i%8];k.tone(f,.12,.07,f,'triangle');k.tone(f*1.5,.12,.05,f*1.5,'triangle',.05)};
  // something to pick up by driving through it
  const item=(s,l,y,g,m,z,take,halo)=>{const p=K.at(s,l),o=k.mesh(g,m);o.scale.setScalar(z);if(halo)o.add(halo);const q={x:p.x,s:p.s,y:top(p)+y,o,s0:s};q.take=()=>{take(q);return true};o.position.set(q.x,q.y,-q.s);K.keys.push(q);return q};

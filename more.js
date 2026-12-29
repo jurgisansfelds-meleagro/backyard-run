@@ -18,7 +18,7 @@ function many(k,g,m,list,shadow=true){const im=new T.InstancedMesh(g,m,list.leng
 const pass=(k,s,fn)=>{let p=0;k.step.push(()=>{const S=k.S;if(!S.auto&&p<s&&S.s>=s&&S.s-p<2)fn(S);p=S.s})};
 const hoop=(k,s,l,y,R,say)=>pass(k,s,S=>{if(abs(K.lateral(S.x,S.s)-l)<R&&abs(S.y+.4-y)<R){k.boost(.7,1.28);k.say(say,700);k.tone(880,.12,.08,1400);k.spark(S.x,S.y+.5,-S.s,20,'#ffe08a',3.5)}});
 const range=(a,b,d)=>{const o=[];for(let s=a;s<=b+1e-6;s+=d)o.push(s);return o};
-const near=(k,s,d=60)=>abs(k.S.s-s)<d;
+const near=(k,s,d=60)=>k.settle||abs(k.S.s-s)<d;
 export const more={};
 
 // ================= Winter Yard =================
