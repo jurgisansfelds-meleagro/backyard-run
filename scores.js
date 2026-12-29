@@ -2,12 +2,15 @@ import'./online.js';
 // Family players and score tables. Everything is kept on this phone first and,
 // where the page can reach the shared database, sent to it so every phone shows the same tables.
 //   players/<id>          {name, at}
-//   scores/<id>.<track>.2 {p: player id, w: track id, t: best time in seconds, c: car, v: 2, at}
+//   scores/<id>.<track>.2 {p: player id, w: track id, t: time in seconds of the best run, c: car, v: 2, at, a: things collected in the mission of that track}
 // v is the length of the tracks: records without it were driven on the short ones. They stay stored but are not compared.
+import{GOALS}from'./missions.js';
 const $=i=>document.getElementById(i),KEY='family1',NAME=14;
 // a clean, quick run on each track, in seconds: worth 1000 points
-const PAR={winter:56.5,yard:79,workshop:52.5,kitchen:48.5,living:48,green:53,patio:48.7,cellar:50},V=2;
-export const points=(w,t)=>Math.round(1000*(PAR[w]||50)/t);
+const PAR={winter:56.5,yard:79,workshop:52.5,kitchen:48.5,living:48,green:53,patio:48.7,cellar:50,forest:48},V=2;
+export const NUT=10,points=(w,t,a=0)=>Math.round(1000*(PAR[w]||50)/t)+NUT*(a||0);
+// the better of two runs on one track: more points, and with equal points the quicker one
+const worth=s=>points(s.w,+s.t,+s.a),better=(x,y)=>worth(x)-worth(y)||y.t-x.t;
 const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
 const btn=(cls,fn,...kids)=>{const b=el('button',cls,...kids);b.type='button';b.onclick=fn;return b};
 const clean=s=>String(s??'').replace(/\s+/g,' ').trim().slice(0,NAME),nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
@@ -19,11 +22,11 @@ export function family({worlds,onPlayer}){
  try{const d=JSON.parse(localStorage[KEY]);me=d.me||null;cache=d.cache||{};pend=d.pend||{}}catch{}
  const save=()=>{try{localStorage[KEY]=JSON.stringify({me,cache,pend})}catch{}};
  // what the tables show: the shared copy plus whatever this phone has not sent yet
- function merge(){const all={...cache};for(const k in pend){const v=pend[k];if(v===null)delete all[k];else if(!(k[0]==='s'&&all[k]?.t<=v.t))all[k]=v}
+ function merge(){const all={...cache};for(const k in pend){const v=pend[k];if(v===null)delete all[k];else if(!(k[0]==='s'&&all[k]&&better(all[k],v)>=0))all[k]=v}
   players=[];rows=[];const known=new Map;
   for(const k in all)if(k.startsWith('players/')){const n=clean(all[k]?.name);if(n){const p={id:k.slice(8),name:n,at:+all[k].at||0};players.push(p);known.set(p.id,p)}}
   players.sort((a,b)=>a.at-b.at);
-  for(const k in all)if(k.startsWith('scores/')){const s=all[k],p=known.get(s?.p),t=+s?.t;if(p&&s.v===V&&t>5&&t<3600&&worlds.some(w=>w.id===s.w))rows.push({p,w:s.w,t,c:String(s.c??'').slice(0,20)})}
+  for(const k in all)if(k.startsWith('scores/')){const s=all[k],p=known.get(s?.p),t=+s?.t;if(p&&s.v===V&&t>5&&t<3600&&worlds.some(w=>w.id===s.w))rows.push({p,w:s.w,t,a:Math.min(99,Math.max(0,+s.a|0)),c:String(s.c??'').slice(0,20)})}
   if(me&&!known.has(me)&&ready===3)me=null;
   save();chip();view?.()}
  const cur=()=>players.find(p=>p.id===me)||null;
@@ -31,7 +34,7 @@ export function family({worlds,onPlayer}){
  async function flush(){if(busy||!db||ready!==3||status==='read')return;busy=true;clearTimeout(timer);
   try{for(const k of Object.keys(pend)){const v=pend[k],d=db.doc(k);
     if(v===null){await d.delete();delete cache[k]}
-    else{let old;if(k[0]==='s')old=(await d.get()).data();if(old&&old.t<=v.t)cache[k]=old;else{await d.set(v);cache[k]=v}}
+    else{let old;if(k[0]==='s')old=(await d.get()).data();if(old&&better(old,v)>=0)cache[k]=old;else{await d.set(v);cache[k]=v}}
     if(pend[k]===v)delete pend[k]}
    busy=false;merge();if(Object.keys(pend).length)flush();else set('on')}
   catch(e){busy=false;if(e?.code==='invalid_argument')set('read');else{if(['revoked','not_granted','capability_disabled'].includes(e?.code))set('off');timer=setTimeout(flush,15000)}merge()}}
@@ -81,21 +84,21 @@ export function family({worlds,onPlayer}){
     for(const r of rows)if(r.p.id===p.id)pend['scores/'+p.id+'.'+r.w+'.'+V]=null;if(me===p.id){me=null;onPlayer(null)}put('players/'+p.id,null);choose(then,players.length>0)},'Remove player');f.append(d)}
   f.append(btn('ln',()=>choose(then,!!p),'Back'));inp.focus()}
 
- const track=w=>rows.filter(r=>r.w===w).sort((a,b)=>a.t-b.t);
- const total=()=>players.map(p=>{const m=rows.filter(r=>r.p===p);return{p,n:m.length,s:m.reduce((a,r)=>a+points(r.w,r.t),0)}}).filter(r=>r.n).sort((a,b)=>b.s-a.s);
+ const track=w=>rows.filter(r=>r.w===w).sort((a,b)=>better(b,a));
+ const total=()=>players.map(p=>{const m=rows.filter(r=>r.p===p);return{p,n:m.length,s:m.reduce((a,r)=>a+worth(r),0)}}).filter(r=>r.n).sort((a,b)=>b.s-a.s);
  let tab='all';
  function scores(at){tab=at||tab;open('Family scores',()=>{
    const keep=$('tabs')?.scrollLeft,tb=el('div');tb.id='tabs';tb.setAttribute('role','group');tb.setAttribute('aria-label','Score table');
    for(const[id,n]of[['all','Total'],...worlds.map(w=>[w.id,w.name])]){const b=btn('tb',()=>{tab=id;view()},n);b.setAttribute('aria-pressed',tab===id);tb.append(b)}
    const all=tab==='all',R=all?total():track(tab),t=el('table'),h=el('tr');for(const x of['','Player',all?'Tracks':'Time','Points'])h.append(el('th','',x));t.append(el('thead','',h));
-   const tbd=el('tbody');R.forEach((r,i)=>{const nm=el('td','',bauble(r.p),el('span','nm',r.p.name));if(!all)nm.append(el('small','',r.c));
-    const tr=el('tr',r.p.id===me?'me':'',el('td','rk r'+(i+1),String(i+1)),nm,el('td','',all?r.n+' of '+worlds.length:r.t.toFixed(2)+' s'),el('td','',String(all?r.s:points(r.w,r.t))));tbd.append(tr)});t.append(tbd);
-   const nt=el('p','nt',!R.length?(all?'The tracks are twice as long now, so the tables start fresh. Pick a player and be the first.':'Nobody has raced the longer track yet. The first run takes first place.'):all?'Total adds up your points from all '+worlds.length+' tracks, so every new track counts.':'Best time of each player. Faster runs earn more points.');
+   const tbd=el('tbody');R.forEach((r,i)=>{const nm=el('td','',bauble(r.p),el('span','nm',r.p.name));if(!all)nm.append(el('small','',r.c+(r.a?', '+r.a+' '+GOALS[r.w].things:'')));
+    const tr=el('tr',r.p.id===me?'me':'',el('td','rk r'+(i+1),String(i+1)),nm,el('td','',all?r.n+' of '+worlds.length:r.t.toFixed(2)+' s'),el('td','',String(all?r.s:worth(r))));tbd.append(tr)});t.append(tbd);
+   const nt=el('p','nt',!R.length?(all?'The tracks are twice as long now, so the tables start fresh. Pick a player and be the first.':'Nobody has raced the longer track yet. The first run takes first place.'):all?'Total adds up your points from all '+worlds.length+' tracks, so every new track counts.':'Best run of each player: '+NUT+' points each for '+GOALS[tab].done+', and more for a faster run.');
    body.replaceChildren(tb,...(R.length?[t]:[]),nt,live());const on=tb.querySelector('[aria-pressed=true]');if(keep!=null)tb.scrollLeft=keep;if(on.offsetLeft<tb.scrollLeft||on.offsetLeft+on.offsetWidth>tb.scrollLeft+tb.clientWidth)tb.scrollLeft=on.offsetLeft-18})}
 
  $('who').onclick=()=>choose();
  merge();connect();
  return{choose,scores,close,get open(){return!sh.hidden},get player(){return cur()},get again(){return again},set again(v){again=v},
-  best(w){return rows.find(r=>r.p.id===me&&r.w===w)?.t??null},
+  best(w){return rows.find(r=>r.p.id===me&&r.w===w)??null},
   // returns where this player now stands on the track
-  record(w,t,c){const p=cur();if(!p)return null;t=Math.round(t*100)/100;const b=this.best(w);if(b===null||t<b)put('scores/'+p.id+'.'+w+'.'+V,{p:p.id,w,t,c,v:V,at:Date.now()});const L=track(w);return{place:nth(L.findIndex(r=>r.p.id===p.id)+1),of:L.length}}}}
+  record(w,t,c,a=0){const p=cur();if(!p)return null;t=Math.round(t*100)/100;const b=this.best(w),n={w,t,a};if(!b||better(n,b)>0)put('scores/'+p.id+'.'+w+'.'+V,{p:p.id,w,t,c,v:V,at:Date.now(),...(a?{a}:{})});const L=track(w);return{place:nth(L.findIndex(r=>r.p.id===p.id)+1),of:L.length}}}}
