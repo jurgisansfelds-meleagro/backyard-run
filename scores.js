@@ -1,4 +1,4 @@
-import'./online.js';
+import'./online.js';import'./visits.js';
 // Family players and score tables. Everything is kept on this phone first and,
 // where the page can reach the shared database, sent to it so every phone shows the same tables.
 //   players/<id>          {name, at}
@@ -94,7 +94,7 @@ export function family({worlds,onPlayer}){
    const tbd=el('tbody');R.forEach((r,i)=>{const nm=el('td','',bauble(r.p),el('span','nm',r.p.name));if(!all)nm.append(el('small','',r.c+(r.a?', '+r.a+' '+GOALS[r.w].things:'')));
     const tr=el('tr',r.p.id===me?'me':'',el('td','rk r'+(i+1),String(i+1)),nm,el('td','',all?r.n+' of '+worlds.length:r.t.toFixed(2)+' s'),el('td','',String(all?r.s:worth(r))));tbd.append(tr)});t.append(tbd);
    const nt=el('p','nt',!R.length?(all?'The tables start fresh. Pick a player and be the first.':'Nobody has raced this track yet. The first run takes first place.'):all?'Total adds up your points from all '+worlds.length+' tracks, so every new track counts.':'Best run of each player: '+NUT+' points each for '+GOALS[tab].done+', and more for a faster run.');
-   body.replaceChildren(tb,...(R.length?[t]:[]),nt,live());const on=tb.querySelector('[aria-pressed=true]');if(keep!=null)tb.scrollLeft=keep;if(on.offsetLeft<tb.scrollLeft||on.offsetLeft+on.offsetWidth>tb.scrollLeft+tb.clientWidth)tb.scrollLeft=on.offsetLeft-18})}
+   const vis=el('p','nt');if(all)self.visits?.().then(x=>vis.textContent=x);body.replaceChildren(tb,...(R.length?[t]:[]),nt,live(),vis);const on=tb.querySelector('[aria-pressed=true]');if(keep!=null)tb.scrollLeft=keep;if(on.offsetLeft<tb.scrollLeft||on.offsetLeft+on.offsetWidth>tb.scrollLeft+tb.clientWidth)tb.scrollLeft=on.offsetLeft-18})}
 
  $('who').onclick=()=>choose();
  merge();connect();
