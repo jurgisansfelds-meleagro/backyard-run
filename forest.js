@@ -1,6 +1,7 @@
 // Forest Diorama: a muddy path between giant mushrooms. The big shapes and the soft light on the ground were made in Blender.
 // Acorns lie along the way; bring them to the squirrels' houses in the little cart behind the car.
 import * as T from 'three';import * as K from './track.js';
+import{animals}from'./animals.js';
 import{G,P3,box,cyl,ball,lathe,range,parts,set,solid,loose,many,pass,glow,halo,near}from'./cellar.js';
 const{sin,cos,abs,min,max,PI,hypot}=Math,V=(x,y,z)=>new T.Vector3(x,y,z),sm=K.smooth;
 const HOUSES=[[326,-1,'Nib'],[566,1,'Hazel'],[676,-1,'Bramble']],LEN=700;
@@ -19,9 +20,9 @@ function shape(l,s){const a=abs(l),n=K.noise(l*.16+20,s*.14+5),n2=K.noise(l*.55+
 
 export async function forest(k,H){
  const{std,phy,label,road,ribbon,prof,patch,rippled,liquid,prop,room,gate,motes,models,shaft,deck,pad,festoon}=H,vm=phy({vertexColors:true,roughness:.45,clearcoat:.4});
- const names=['toadstool','bolete','bounce','bell','trunk_a','trunk_b','hollow_log','root_arch','bracket','acorn','squirrel','stump_house','snail','pinecone','cart','cartwheel'],low=['trunk_a','trunk_b','bell','bracket','toadstool'];
- const[,mud,leafT,mossT,m,q,baked,farT,ql]=await Promise.all([room(k,'forest',{rot:2.97,bgI:1.05,envI:.95,dir:[-.50,.62,-.60],color:'#ffc987',power:5.2,fog:['#434524',30,190],expo:.92}),k.tex('w_fmud'),k.tex('w_fleaf'),k.tex('w_fmoss'),models(k,'rock_moss_set_01','rock_moss_set_02','nettle_plant','shrub_sorrel_01','celandine_01','periwinkle_plant','bark_debris_01','tree_stump_01'),
-  models(k,...names.map(n=>'f_'+n)),k.tex('light_forest').catch(()=>null),k.tex('far_forest'),models(k,...low.map(n=>'f_'+n+'_lo'))]);
+ const names=['toadstool','bolete','bounce','bell','trunk_a','trunk_b','hollow_log','root_arch','bracket','acorn','stump_house','pinecone','cart','cartwheel'],low=['trunk_a','trunk_b','bell','bracket','toadstool'];
+ const[,mud,leafT,mossT,m,q,baked,farT,ql,Z]=await Promise.all([room(k,'forest',{rot:2.97,bgI:1.05,envI:.95,dir:[-.50,.62,-.60],color:'#ffc987',power:5.2,fog:['#434524',30,190],expo:.92}),k.tex('w_fmud'),k.tex('w_fleaf'),k.tex('w_fmoss'),models(k,'rock_moss_set_01','rock_moss_set_02','nettle_plant','shrub_sorrel_01','celandine_01','periwinkle_plant','bark_debris_01','tree_stump_01'),
+  models(k,...names.map(n=>'f_'+n)),k.tex('light_forest').catch(()=>null),k.tex('far_forest'),models(k,...low.map(n=>'f_'+n+'_lo')),animals(k,'stag','ladyb','snB','sq')]);
  k.farView(farT,1.02);const B={};for(const n of names)B[n]=bare(k,q['f_'+n]);const M=n=>B[n][1],g_=n=>B[n][0];const Lo={};for(const n of low)Lo[n]=bare(k,ql['f_'+n+'_lo'])[0];
  // fine bark and grain on top of the baked pictures, so they stay sharp next to the car
  const crisp=(n,sc,amt)=>{const mt=M(n);mt.onBeforeCompile=s=>{s.uniforms.dt={value:k.A.bark};s.vertexShader='varying vec3 vD,vE;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvD=position;vE=normal;');s.fragmentShader='uniform sampler2D dt;varying vec3 vD,vE;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
@@ -101,25 +102,28 @@ export async function forest(k,H){
  {const L=[];for(let s=183.6;s<208;s+=6.98/2)L.push(s);for(const s of L){const c=new T.CatmullRomCurve3([[-7,-.6],[-4.6,.12],[-2,.13],[0,.16],[2.2,.12],[4.8,.15],[7.2,-.6]].map(([l,h],i)=>P3(s+.5*sin(i*1.8+s),l,G(s+.5*sin(i*1.8+s),l)+h-.18)));k.mesh(new T.TubeGeometry(c,50,.26+.1*sin(s),10),bark)}
   put('root_arch',188,0,1.05,.12,-.3);put('root_arch',203,0,1.1,PI-.1,-.3);for(const s of[188,203])for(const e of[-1,1])solid(s,e*6.1,.8,3);k.addKey(210,0)}
  // ---- 7 a snail that has all day
- for(const[s,a,b,z,v]of[[226,1.4,3.6,1.25,.35],[241,-3.4,-1.5,1.1,.4]]){const o=k.mesh(g_('snail'),M('snail')),hs=[-1.6,0,1.5].map(d=>{const p=K.at(s,a);return K.hit(p.x,p.s,.95*z,-9,99)});o.scale.setScalar(z);
-  const c=(a+b)/2,w=(b-a)/2,place=t=>{const u=t*v,l=c+w*sin(u),d=Math.sign(cos(u))||1,p=K.at(s,l),y=K.ground(p.x,p.s),yaw=-p.yaw+(cos(u)>0?-PI/2:PI/2)+PI;o.position.set(p.x,y-.03,-p.s);o.rotation.y+=(((yaw-o.rotation.y+PI)%(2*PI)+2*PI)%(2*PI)-PI)*.05;o.scale.set(z,z*(1+.02*sin(t*3)),z*(1+.05*sin(t*2.2)));hs.forEach((h,i)=>{const q=K.at(s,l+(i-1)*1.55*z);h.x=q.x;h.s=q.s;h.y0=y-1;h.y1=y+2.6*z})};place(0);o.rotation.y=PI/2;k.draw.push(t=>place(t));
+ for(const[s,a,b,z,v]of[[226,1.4,3.6,1.25,.35],[241,-3.4,-1.5,1.1,.4]]){const A=Z.snB({scale:z}),hs=[-1.6,0,1.5].map(d=>{const p=K.at(s,a);return K.hit(p.x,p.s,.95*z,-9,99)});
+  const c=(a+b)/2,w=(b-a)/2;let dir=1.57;k.draw.push(t=>{const u=t*v,l=c+w*sin(u),p=K.at(s,l),y=K.ground(p.x,p.s);hs.forEach((h,i)=>{const q=K.at(s,l+(i-1)*1.55*z);h.x=q.x;h.s=q.s;h.y0=y-1;h.y1=y+2.6*z});if(!(A.o.visible=near(k,s,70)))return;
+   const f=cos(u)>0?1.57:-1.57,o=dir;dir+=(f-dir)*.035;A.look=(f-o)*.5;A.place(p.x,y-.02,p.s,p.yaw+dir);A.live(t)})}
+ for(const[s]of[[226],[241]]){
   const sl=liquid('#dfe6c0',.30,{roughness:.02});patch(k,{kind:'suds',s0:s-1.1,s1:s+1.1,l0:-6.5,l1:6.5},sl,.012);pass(k,s-14,()=>k.say(s<230?'Mind the snail!':'Another one!',900))}
- // ladybirds
- {const g=parts(k,[[ball(1,0,.1,0,24,14).scale(.8,.72,1),'#c81410'],[ball(.42,0,.14,.86,16,10),'#0c0a0a'],...[-1,1].map(e=>[ball(.12,e*.26,.34,1.08,10,8),'#f4efe2']),[box(.04,.03,1.8,0,.80,-.05),'#0c0a0a'],...[[.42,.62,.3],[.52,.48,-.35],[.28,.68,-.62]].flatMap(([x,y,z])=>[-1,1].map(e=>[ball(.17,e*x,y,z,10,8),'#0c0a0a']))]),L=[];for(let i=0;i<16;i++){const s=30+i*42,e=i%2?1:-1;if(free(s,e*5.2))L.push([s,e*R(4.7,6),.12,R(0,6),R(.28,.42)])}many(k,g,vm,L);
-  for(const[s,l]of[[218,-1.8],[233,.4],[246,1.9]]){const o=k.mesh(g,vm);o.scale.setScalar(.42);set(k,o,s,l,.1,s);loose(s,l,.42,o,1,.3)}}
+ // ladybirds, busy beside the path; three of them are in the way
+ {const bug=(s,l,z,i,h)=>{const A=Z.ladyb({scale:z});let q=null;k.draw.push(t=>{if(!(A.o.visible=near(k,s,46)))return;if(h?.off){A.live(t*3,.05);return}const u=t*.28+i*1.7,w=h?.35:1.3,p=K.at(s+w*sin(u),l+w*.3*sin(u*2)),dx=q?p.x-q.x:0,ds=q?p.s-q.s:1,D=min(.1,hypot(dx,ds));if(D>1e-5||!q){A.dir=q?Math.atan2(dx,ds):0}q=p;A.place(p.x,K.ground(p.x,p.s),p.s,A.dir);A.live(t,D)});return A};
+  for(let i=0;i<16;i++){const s=30+i*42,e=i%2?1:-1;if(free(s,e*5.2))bug(s,e*R(4.7,5.6),R(.36,.5),i)}
+  [[218,-1.8],[233,.4],[246,1.9]].forEach(([s,l],i)=>{const p=K.at(s,l),y=K.ground(p.x,p.s),h=K.hit(p.x,p.s,.42,y-1,y+1,{pr:.3,light:true});h.loose=bug(s,l,.5,i+20,h).o})}
  // ---- 8 fern ravine
  {const L=[];for(let s=248;s<302;s+=2.1)for(const e of[-1,1])L.push([s+R(-.6,.6),e*R(5.8,8.6),-.1,R(0,6),R(3.4,5.6)]);ferns(L);k.addKey(276,3.4)}
  // ---- 9 squirrel houses, each with its place to unload
  const drops=[];
  {const ring=label(256,256,(x,w)=>{x.clearRect(0,0,w,w);x.strokeStyle='#ffd879';x.lineWidth=11;x.setLineDash([32,17]);x.beginPath();x.arc(128,128,114,0,7);x.stroke();x.setLineDash([]);x.fillStyle='rgba(255,200,90,.20)';x.beginPath();x.arc(128,128,96,0,7);x.fill();x.translate(128,132);x.fillStyle='#ffe2a0';x.beginPath();x.ellipse(0,14,27,38,0,0,7);x.fill();x.fillStyle='#ffc248';x.beginPath();x.ellipse(0,-18,35,19,0,0,7);x.fill();x.fillRect(-4,-52,8,20)});
   for(const[s,e,who]of HOUSES){const o=put('stump_house',s,e*13.2,1.05,e*PI/2*.74,-.35);solid(s,e*12.4,6,9);solid(s-3,e*8,1.4,2);
-   const sq=put('squirrel',s-3.6,e*6.1,.92,e*PI/2*.62,0),y0=sq.position.y,r0=sq.rotation.y;solid(s-3.6,e*6.3,1,3);
+   const Q_=Z.sq({scale:.92}),sq=Q_.o;set(k,sq,s-3.6,e*6.1,0,e*-PI/2*.62);const y0=sq.position.y,r0=sq.rotation.y;solid(s-3.6,e*6.3,1,3);
    const rg=k.mesh(new T.PlaneGeometry(6.4,6.4,10,10).rotateX(-PI/2),new T.MeshBasicMaterial({map:ring,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6,color:new T.Color(1.5,1.4,1.2)}),k.W,false),L=e*1.5,p=K.at(s,L),A=rg.geometry.attributes.position;rg.receiveShadow=false;for(let i=0;i<A.count;i++)A.setXYZ(i,p.x+A.getX(i),K.ground(p.x+A.getX(i),p.s-A.getZ(i))+.05,-p.s+A.getZ(i));rg.renderOrder=3;
    // lit windows and a lantern by the door
    for(const[a,h,z]of[[.58,4.75,3.95],[-.53,5.55,3.95]]){const t=o.rotation.y+a;halo(k,V(o.position.x+sin(t)*z*1.05,o.position.y+h*1.05,o.position.z+cos(t)*z*1.05),'#ffb347',1.15,.75);const w=k.mesh(new T.CircleGeometry(.68,20),glow('#ffae45',2.2),k.W,false);w.position.set(o.position.x+sin(t)*3.72*1.05,o.position.y+h*1.05,o.position.z+cos(t)*3.72*1.05);w.rotation.y=t}
    const bk=k.mesh(lathe([[0,.05],[.9,.05],[1.15,1],[1.2,1.05],[1.08,1.05],[.85,.15]],26),k.photo(k.A.planks,.5,{relief:.1,tint:'#b98a52',rough:.85,world:false,side:T.DoubleSide}));set(k,bk,s-1,e*5.9,0);solid(s-1,e*5.9,1,1.2);
    const pile=new T.InstancedMesh(g_('acorn'),M('acorn'),24),X=new T.Matrix4(),E=new T.Euler(),Q=new T.Quaternion();for(let i=0;i<24;i++){const u=i*2.4,r=i<9?.75*Math.sqrt(i/9):i<17?.55*Math.sqrt((i-9)/8):.3*Math.sqrt((i-17)/7),h=.75+(i<9?0:i<17?.42:.8);E.set(i*1.7,i*2.3,1.2+i);X.compose(V(r*cos(u),h,r*sin(u)),Q.setFromEuler(E),V(.34,.34,.34));pile.setMatrixAt(i,X)}pile.count=0;pile.castShadow=true;pile.userData.live=true;bk.add(pile);pile.boundingSphere=new T.Sphere(V(0,1,0),3);
-   const d={s,L,x:p.x,q:p.s,who,pile,bk,hop:-9,rg};drops.push(d);k.draw.push(t=>{if(!near(k,s,70))return;const u=t-d.hop,j=u<2.4?abs(sin(u*9))*.9*(1-u/2.4):0;sq.position.y=y0+j;sq.rotation.y=r0+.10*sin(t*1.3)+(u<2.4?sin(u*14)*.25:0);sq.scale.set(.92,.92*(1+.02*sin(t*3.1)+(u<2.4?.08*sin(u*18):0)),.92);rg.material.opacity=.62+.3*sin(t*3.4)})}
+   const d={s,L,x:p.x,q:p.s,who,pile,bk,hop:-9,rg};drops.push(d);k.draw.push(t=>{if(!(sq.visible=near(k,s,60)))return;Q_.live(t);const u=t-d.hop,j=u<2.4?abs(sin(u*9))*.9*(1-u/2.4):0;sq.position.y=y0+j;sq.rotation.y=r0+.10*sin(t*1.3)+(u<2.4?sin(u*14)*.25:0);sq.scale.set(.92,.92*(1+(u<2.4?.08*sin(u*18):0)),.92);rg.material.opacity=.62+.3*sin(t*3.4)})}
   many(k,Lo.toadstool,M('toadstool'),HOUSES.flatMap(([s,e])=>[[s+9,e*11,-.1,1,.75],[s+11.5,e*8.6,-.1,2,.42],[s-10,e*12,-.1,3,.9]]))}
  // ---- 10 mushrooms that throw you
  for(const[s,l]of[[352,0],[363,-1.6],[363.5,2],[375,.4]]){const o=put('bounce',s,l,.86,s,-.35),P=pad(s,l,2.05,s===375?9.4:8.6,'Boing!');k.draw.push(t=>{const u=t-(P.hitT??-9),z=u<1.2?1-.45*Math.exp(-u*4)*cos(u*19):1;o.scale.set(.86*(1+(1-z)*.4),.86*z,.86*(1+(1-z)*.4))})}
@@ -133,6 +137,12 @@ export async function forest(k,H){
  // ---- 12 where the wind left the leaves
  K.zone({kind:'leafy',s0:437,s1:483,l0:-7,l1:7});{let a=0;k.draw.push((t,dt)=>{const S=k.S;if(S.s<437||S.s>483||S.air||S.v<5)return;a+=dt;if(a>.05){a=0;k.puff(S.x+R(-.6,.6),S.y+.2,-S.s+.6,1,1.8,.35,true,[.62,.30,.08])}});
   const LG=oak(),leafMt2=std('#e0b48a',.62,0,{map:lt,side:T.DoubleSide}),pile=[];for(const[s,l,z]of[[446,3.2,4.5],[458,-3.2,4.8],[470,3.3,4.6]]){const o=k.mesh(new T.SphereGeometry(1,30,14,0,2*PI,0,PI/2).scale(z*.6,z*.26,z*.62),k.photo(leafT,.16,{relief:.5,rough:.9}));set(k,o,s,l,-.15);for(let i=0;i<90;i++){const a=R(0,6.28),u=Math.sqrt(R(0,1)),n=V(cos(a)*u/.6,Math.sqrt(1-u*u*.98)/.26,sin(a)*u/.62).normalize(),q=k.mesh(LG,leafMt2,o);q.position.set(cos(a)*u*z*.6,Math.sqrt(1-u*u)*z*.26+.03,sin(a)*u*z*.62);q.quaternion.setFromUnitVectors(V(0,1,0),n).multiply(new T.Quaternion().setFromEuler(new T.Euler(R(-.25,.25),R(0,6),R(-.25,.25))));q.scale.setScalar(R(.5,.9));pile.push(q)}K.board(s,l,z*.9,z*.8,.0+G(s,l),G(s,l)+z*.20,{kind:'leafy'})}k.W.updateMatrixWorld(true);const pm=new T.InstancedMesh(LG,leafMt2,pile.length),c=new T.Color();pile.forEach((q,i)=>{pm.setMatrixAt(i,q.matrixWorld);pm.setColorAt(i,c.set(['#ffffff','#ffd9a0','#ff9a6a','#c98a5a','#f2c04a','#b0603a'][i%6]).multiplyScalar(R(.6,1.05)));q.removeFromParent()});pm.castShadow=pm.receiveShadow=true;pm.computeBoundingSphere();k.W.add(pm)}
+ // ---- 12b the giant stag beetle: it hears the car, turns, and opens and shuts its jaws. Drive through between its legs while they are open
+ {const c=478,A=Z.stag({scale:3}),p=K.at(c,0),y=K.ground(p.x,p.s),J={open:.4,face:p.yaw+PI+1.05,toss:-9,was:0};for(const[f,l]of[[-3.15,3.36],[.84,3.7],[4.05,3]])for(const e of[-1,1])solid(c+f,e*l,.3,3);k.on.low=[c-4,c+10];
+  k.draw.push((t,dt)=>{if(!(A.o.visible=near(k,c,95)))return;const S=k.S,d=c-S.s,hear=d<46&&d>-14,in_=d<4.9&&d>-7.5&&!S.crash,duck=t-J.toss<1.15,cyc=(t/2.9)%1,o=hear?(in_||S.auto&&d<26||cyc<.66?1:0):.35;J.open+=((duck?0:o)-J.open)*min(1,dt*(duck?16:7));if(hear&&o!==J.was&&!S.auto&&d>0&&d<34)o?k.tone(150,.12,.05,210,'sawtooth'):k.thud(.28,230);J.was=o;
+   const w=max(-1.5*dt,min(1.5*dt,p.yaw+PI+(hear?0:1.05)-J.face)),q=J.open;J.face+=w;A.lift=(duck?-.10:.30)+.40*q;A.up=.17*(1-q)-.10*q;A.nod=.34*(1-q)-.42*q;A.jaw=.02+.46*q;A.look=hear?max(-.3,min(.3,-K.lateral(S.x,S.s)*.1)):0;A.place(p.x,y,p.s,J.face);A.plant();A.live(t,0,w)});
+  let a=0;const m=c-4.9;k.step.push(()=>{const S=k.S;if(!S.auto&&!S.crash&&a<m&&S.s>=m&&S.s-a<2&&J.open<.5&&S.y<y+3&&abs(K.lateral(S.x,S.s))<2.4){S.vy=10.4;S.y+=.06;S.air=.001;S.v=12;J.toss=k.time.value;k.say('Up you go!',1100);k.thud(.5,120);k.tone(320,.22,.09,900,'triangle')}if(S.air&&k.time.value-J.toss<1.5){const l=K.lateral(S.x,S.s);S.x-=(l-.2)*.022;S.yaw+=(K.yawAt(S.s)-S.yaw)*.03}a=S.s});
+  pass(k,c-34,()=>k.say('Giant beetle! Go when its jaws are open',1600));pass(k,c+7,S=>{if(k.time.value-J.toss>3){k.say('Under the beetle!',1000);k.boost(.6,1.2)}})}
  // ---- 13 pine cones as high as the car
  for(const[s,l,z,r]of[[489,-2.6,1.5,.1],[498,2.6,1.6,-.12],[507,-2.6,1.45,.1],[516,2.9,1.55,0]]){const o=put('pinecone',s,l,z,s,1.1*z);o.rotation.z=r;solid(s,l,1.15*z,3)}
  for(const[s,l]of[[494,-.8],[503,.9],[512,.3]]){const o=put('pinecone',s,l,.5,s,.45);o.rotation.z=1.4;loose(s,l,.55,o,1.2,.45)}
@@ -168,6 +178,6 @@ export async function forest(k,H){
  for(const[s,l,r,o]of[[30,-5,3,.07],[96,5,4,.07],[176,-4,4,.08],[262,5,4,.07],[336,-3,4.5,.08],[420,5,5,.07],[500,-5,4,.08],[580,4,4.5,.07]])shaft(k,s,l,{r,h:30,color:'#ffe0a0',op:o,tilt:.62});
  motes(k,{color:'#ffe6a8',n:240,size:.032,speed:.22,op:.6});gate(k,'#7a5230')}
 
-export const FOREST={id:'forest',name:'Forest Diorama',tag:'Bring the acorns to the squirrels.',acorns:true,points:[2,34,66,96,119,172,212,234,249,304,336,346,384,436,474,484,522,562,578,612,632,656,668],
+export const FOREST={id:'forest',name:'Forest Diorama',tag:'Bring the acorns to the squirrels.',acorns:true,points:[2,34,66,96,119,172,212,234,249,304,336,346,384,436,466,486,522,562,578,612,632,656,668],
  pts:[[30,0],[40,-1.5],[49,1.5],[58,-1.4],[68,0],[215,0],[226,-2],[234,0],[241,2],[250,0],[312,0],[326,-1.5],[340,0],[440,0],[446,0],[480,0],[489,1.3],[498,-1.3],[507,1.3],[516,-1.3],[524,0],[558,0],[566,1.5],[576,0],[618,0],[626,1.4],[640,-1.4],[652,1.4],[662,0],[676,-1.5],[686,0]],
  track:{end:LEN,kind:'dirt',half:[250,300],keep:true,slow:[[164,174]],h:shape,raw:s=>10*sin(s*.021+1.1)+4.5*sin(s*.052+.4)}};

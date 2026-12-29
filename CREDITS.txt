@@ -1,0 +1,25 @@
+Backyard Run - made by Jurģis Ansfelds (jurgis.ansfelds@gmail.com)
+
+The animals in the game are 3D scans and models of real animals, shared by museums and artists.
+Changes made for the game: fewer triangles, new textures baked from the originals, bones, movement, fur and shine.
+
+European stag beetle - Virtual Museums of Malopolska - CC0
+  https://sketchfab.com/3d-models/05d5d69295644b9eadd4cd8a7ac5adca
+Monarch Butterfly - University Libraries, Virginia Tech - CC BY 4.0
+  https://sketchfab.com/3d-models/3a5fc9a496cb402297ffdb6700d2ab60
+Papilio cresphontes, Giant Swallowtail - Frank McMains - CC BY 4.0
+  https://sketchfab.com/3d-models/2671fc15b02642bfb20507c6e5f14d6b
+King Baboon Tarantula - Auckland Museum - CC BY 4.0
+  https://sketchfab.com/3d-models/92c84c9dac9043ee81e87173e2ee0381
+Ladybird - Ginny Sutton - CC BY 4.0
+  https://sketchfab.com/3d-models/9b46e54611c543f3aeeacd2580994c34
+Emperor penguin - State Darwin Museum, darwinmuseum.ru - CC BY 4.0
+  https://sketchfab.com/3d-models/c698d3e3f4564103a7bbf1ce4b9fdf3e
+Friendly Snail - Fernigan - CC BY 4.0
+  https://sketchfab.com/3d-models/d5c902837556422c9eb651b2ef17abff
+Street rat - Poly Haven - CC0
+  https://polyhaven.com/a/street_rat
+Red squirrel - made for this game
+
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
