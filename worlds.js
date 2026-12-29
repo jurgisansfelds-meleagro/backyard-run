@@ -214,7 +214,7 @@ async function greenhouse(k){
 // ---------- 6 patio after rain: down the deck steps, with a rain chute ----------
 const STEPS=[[78,2.7],[142,2.7],[258,2.7],[452,2.7],[602,2.7]],inChute=(s,a)=>s>162&&s<196&&abs(a)<9.5;
 async function patio(k){
- const[,dk,m]=await Promise.all([room(k,'patio',{rot:2.2,bgI:1.15,envI:.62,dir:[-.36,.25,-.9],color:'#ff9f45',power:5.4,fog:['#d9a070',110,480],expo:.85}),k.tex('w_deck'),models(k,'planter_box_01','garden_gnome','rubber_boots','potted_plant_01','watering_can_metal_01','outdoor_table_chair_set_01','planter_pot_clay'),far(k,'patio',1.15)]);
+ const[,dk,m]=await Promise.all([room(k,'patio',{rot:2.2,bgI:1.15,envI:.85,fill:4.2,carEnv:1.6,dir:[-.36,.25,-.9],color:'#ffa552',power:3,fog:['#d9a070',110,480],expo:.85}),k.tex('w_deck'),models(k,'planter_box_01','garden_gnome','rubber_boots','potted_plant_01','watering_can_metal_01','outdoor_table_chair_set_01','planter_pot_clay'),far(k,'patio',1.15)]);
  const wet=k.photo(dk,.05,{relief:.07,rough:.17,fine:2.6}),Gd=(s,l=0)=>{const p=K.at(s,l);return K.ground(p.x,p.s)};floor(k,glossy(k,wet,.88,-12),34,(s,a)=>!inChute(s,a));
  const zincT=label(512,512,x=>{for(let i=0;i<1500;i++){const v=150+Math.random()*80|0;x.fillStyle=`rgb(${v},${v+4},${v+9})`;x.beginPath();const a=Math.random()*512,b=Math.random()*512;for(let j=0;j<6;j++)x.lineTo(a+cos(j+Math.random())*34,b+sin(j+Math.random())*34);x.fill()}});zincT.wrapS=zincT.wrapT=T.RepeatWrapping;const zinc=std('#eef2f6',.3,1,{map:zincT,side:T.DoubleSide}),chuteM=std('#a8b2ba',.2,1);zincT.repeat.set(3,1);floor(k,chuteM,34,inChute);edge(k,k.photo(dk,.05,{rough:.4}));
  // light the edge of every step, with a lantern at both ends
